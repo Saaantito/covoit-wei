@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Covoit du WEI</title>
+<meta name="claude:search" content="Tableau de covoiturage partagé pour un week-end d'intégration. Un lobby montre chaque participant en mascotte de chat rose costumée (chevalier, pirate, astronaute…) ; on choisit qui on est puis on glisse son perso sur une place libre. Les conducteurs garent une voiture 5 places ou un monster truck 7 places, dessinés vus de dessus dans un paddock ; un véhicule complet file sur la ligne de départ à damier, façon sélection de personnage de jeu vidéo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: joyeux, bande de potes, zéro prise de tête
+   IDEA: un parking vu du ciel, chaque voiture est une place à prendre
+   PICTURE: voitures dessinées de dessus, sièges = boutons
+   COLOUR and TYPE: asphalte + marquage jaune, carrosseries vives; Rubik 800/400
+   LAYOUT: compteur en bandeau, lobby de persos à gauche, parking en grille */
+:root{color-scheme:light dark;--bg:light-dark(#e9e6df,#1c1d21);--lot:light-dark(#3a3c42,#2a2c31);--ink:light-dark(#1d1e22,#f1efe9);--mute:light-dark(#5d5f66,#a6a8ae);--line:#ffd23f;--card:light-dark(#fff,#26282d);--seat:light-dark(#f4f1ea,#3b3e45)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+h1{font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
+h2{font-size:22px;margin:0 0 12px;font-weight:800}
+.top{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between;max-width:1240px;margin:auto}
+.stats{display:flex;gap:24px;flex-wrap:wrap}
+.stat b{display:block;font-size:32px;font-weight:800;line-height:1}
+.stat span{color:var(--mute);font-size:14px}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:12px;border:0;padding:0 18px;font-weight:600}
+button:focus-visible,input:focus-visible{outline:3px solid var(--line);outline-offset:2px}
+.pri{background:var(--line);color:#1d1e22}
+.sec{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.lot{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .55 0 0 0 -.18'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.06),transparent 60%),var(--lot);min-height:60vh}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:44px 0;max-width:1240px;margin:auto;counter-reset:p}
+.slot{counter-increment:p;position:relative;display:grid;gap:14px;justify-items:center;align-content:start;padding:0 16px 14px;border-inline:3px solid rgba(245,245,240,.85)}
+.slot::before{content:"";width:46%;height:12px;border-radius:4px;background:linear-gradient(#d6d1c7,#9e998f);box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.slot::after{content:"P" counter(p);font-weight:800;font-size:30px;line-height:1;color:rgba(245,245,240,.45)}
+.hd{position:relative;width:100%;background:var(--card);color:var(--ink);border-radius:12px;padding:8px 124px 8px 12px;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.nm{font-weight:800;font-size:18px;line-height:1.15;overflow-wrap:anywhere}
+.meta{font-size:13px;color:var(--mute)}
+.chassis{position:relative;width:240px;max-width:100%;filter:drop-shadow(0 12px 10px rgba(0,0,0,.5))}
+.chassis svg{display:block;width:100%;height:auto;overflow:visible}
+.tire{fill:#141518}.bd{fill:var(--c)}.sh{fill:url(#sheen)}.ol{fill:none;stroke:rgba(0,0,0,.4);stroke-width:1.5}
+.ln{fill:none;stroke:rgba(0,0,0,.16);stroke-width:2}.lt{fill:#f6f3e6;stroke:rgba(0,0,0,.35)}.tl{fill:#c9281f;stroke:rgba(0,0,0,.35)}
+.gl{fill:url(#glass)}.mr{fill:var(--c);stroke:rgba(0,0,0,.4)}
+.cabin{margin:-1px 10.9% -1px;padding:6px 7px;background:linear-gradient(90deg,rgba(0,0,0,.28),rgba(255,255,255,.18) 22%,rgba(255,255,255,.05) 50%,rgba(255,255,255,.18) 78%,rgba(0,0,0,.28)),var(--c);box-shadow:inset 1.6px 0 rgba(0,0,0,.4),inset -1.6px 0 rgba(0,0,0,.4)}
+.seats{display:grid;grid-template-columns:1fr 1fr;gap:12px 8px;background:#2a2c31;border-radius:8px;padding:14px 7px 10px;box-shadow:inset 0 0 0 3px #1b2430,inset 0 6px 12px rgba(0,0,0,.55)}
+.seat{position:relative;display:grid;justify-items:center;align-content:center;gap:2px;min-height:76px;border-radius:12px 12px 6px 6px;background:linear-gradient(#ece6d9,#cbc3b2);color:#1d1e22;font-size:13px;font-weight:700;padding:6px 4px 13px;line-height:1.15;overflow-wrap:anywhere;box-shadow:0 3px 0 rgba(0,0,0,.45)}
+.seat::after{content:"";position:absolute;left:14%;right:14%;bottom:3px;height:6px;border-radius:3px;background:rgba(0,0,0,.2)}
+.seat.free{background:#3b3e45;color:#d4d7dd;font-weight:600;outline:2px dashed rgba(255,255,255,.35);outline-offset:-6px}
+.seat.free:hover{background:#4b4f58}
+.seat.drv{background:linear-gradient(#45484f,#2c2e33);color:#fff;cursor:default;padding-top:14px}
+.seat.drv::before{content:"";position:absolute;top:-11px;left:50%;width:42px;height:14px;margin-left:-21px;border:3px solid #0e0f11;border-radius:50%}
+.seat.me{outline:3px solid var(--line);outline-offset:-3px}
+.seat small{display:block;font-size:11px;font-weight:400;opacity:.75}
+.hdb{position:absolute;top:50%;right:8px;transform:translateY(-50%);display:flex;gap:6px}
+.ed{min-height:32px;padding:0 12px;border-radius:16px;background:var(--seat);color:var(--ink);font-size:13px}
+.del{min-height:32px;width:32px;padding:0;border-radius:50%;background:var(--seat);color:var(--ink);font-size:18px;line-height:1}
+.zone{max-width:1240px;margin:0 auto 40px}
+.zt{color:#f1efe9;font-size:22px;margin:0 0 18px}.zt span{font-weight:400;font-size:15px;color:#b9bcc2}
+.zone.start{padding:18px 18px 8px;border-radius:14px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 2px rgba(255,210,63,.4)}
+.flag{height:22px;margin-bottom:16px;border-radius:3px;background:repeating-conic-gradient(#f5f5f0 0 25%,#1d1e22 0 50%) 0 0/22px 22px}
+.empty{color:#e8e6e0;text-align:center;padding:60px 16px;max-width:460px;margin:auto}
+.stage{display:grid}
+.lobby{padding:20px max(16px,2vw) 28px;background:var(--bg)}
+@media(min-width:900px){.stage{grid-template-columns:300px minmax(0,1fr)}.lobby{position:sticky;top:0;max-height:100vh;overflow:auto;align-self:start}}
+.chassis.truck{width:280px}.truck .cabin{margin:-1px 13.85% -1px}.tt{fill:url(#tread);stroke:#000;stroke-width:1}
+.veh{border:0;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}.veh legend{font-size:14px;font-weight:600;padding:0;margin-bottom:4px}
+.vc{position:relative;gap:2px;padding:12px;border-radius:12px;border:2px solid var(--mute);cursor:pointer}.vc:has(input:checked){border-color:var(--ink);background:var(--seat)}.vc:focus-within{outline:3px solid var(--line)}
+.vc input{position:absolute;opacity:0;pointer-events:none}.vc b{font-size:16px}.vc span{font-weight:400;font-size:13px;color:var(--mute)}
+.lh{display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap}
+.tokens{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:14px 6px;margin:14px 0 18px}
+.tok{display:grid;justify-items:center;align-content:start;gap:4px;text-align:center;padding:8px 4px;border-radius:14px;background:transparent;color:var(--ink);font-weight:600;min-height:0}
+.av{display:block;flex:none;width:64px;height:64px;border-radius:50%;overflow:hidden;box-shadow:0 3px 0 rgba(0,0,0,.2)}.av svg{display:block;width:100%;height:100%}
+#tokens .av{touch-action:none;cursor:grab}#tokens .tok{cursor:pointer}
+.tok.sel .av{box-shadow:0 0 0 4px #4fb3ff}
+.picking .seat.free{outline:2px solid #4fb3ff;outline-offset:-4px}
+.ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;box-shadow:0 14px 26px rgba(0,0,0,.45);scale:1.2}
+.seat .av{width:30px;height:30px;box-shadow:none}
+.seat.hot{outline:3px solid var(--line);outline-offset:-3px;background:#565a64}
+.tn{font-size:14px;line-height:1.2;overflow-wrap:anywhere}
+.ts{font-size:12px;color:var(--mute);font-weight:400;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tok.in .av{opacity:.4;filter:grayscale(.7)}
+.tok.me .av{box-shadow:0 0 0 4px var(--line)}
+.pick .tok{cursor:pointer}.pick .tok:hover{background:var(--seat)}
+#dWho{width:min(640px,94vw)}.who{display:grid;gap:12px}#pick{max-height:52vh;overflow:auto;margin:0}
+.note{color:var(--mute);font-size:14px;margin:8px 0 0}
+#msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1d1e22;color:#fff;padding:12px 18px;border-radius:12px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
+#msg.on{opacity:1}
+dialog{border:0;border-radius:18px;padding:24px;background:var(--card);color:var(--ink);width:min(420px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+form{display:grid;gap:12px}
+label{display:grid;gap:4px;font-size:14px;font-weight:600}
+input{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:2px solid var(--mute);padding:0 12px;background:var(--bg);color:var(--ink)}
+.row{display:flex;gap:10px;justify-content:end;flex-wrap:wrap}
+.pal{display:flex;gap:8px}.pal input{appearance:none;width:36px;min-height:36px;height:36px;border-radius:50%;padding:0;border:3px solid transparent;background:var(--v);cursor:pointer}.pal input:checked{border-color:var(--ink)}
+@media(prefers-reduced-motion:no-preference){.chassis.in{animation:park .8s cubic-bezier(.2,.8,.3,1) both}@keyframes park{from{transform:translateY(90px);opacity:0}}}
+@media(max-width:600px){.grid{gap:28px}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="top">
+    <div>
+      <h1>Covoit du WEI</h1>
+      <p class="note" id="me">Clique sur un siège libre pour monter dans une voiture.</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="sIn">–</b><span>casés</span></div>
+      <div class="stat"><b id="sFree">–</b><span>places libres</span></div>
+      <div class="stat"><b id="sWait">–</b><span>sans voiture</span></div>
+    </div>
+    <div class="acts">
+      <button class="pri" id="bDrive">J'ai une voiture</button>
+      <button class="sec" id="bWho">Qui es-tu ?</button>
+    </div>
+  </div>
+</header>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="sheen"><stop offset="0" stop-color="#000" stop-opacity=".28"/><stop offset=".22" stop-color="#fff" stop-opacity=".18"/><stop offset=".5" stop-color="#fff" stop-opacity=".05"/><stop offset=".78" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient>
+<linearGradient id="glass" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#7593ab"/><stop offset=".45" stop-color="#2a3a4a"/><stop offset="1" stop-color="#151d27"/></linearGradient>
+<clipPath id="shc"><path d="M8 66 Q9 50 32 49 Q55 50 56 66 Z"/></clipPath>
+<pattern id="tread" width="10" height="9" patternUnits="userSpaceOnUse"><rect width="10" height="9" fill="#141518"/><rect width="10" height="3.5" fill="#34373e"/></pattern>
+</defs></svg>
+<div class="stage">
+<section class="lobby">
+  <div class="lh"><h2>Le lobby</h2><span class="note" id="lCount"></span></div>
+  <p class="note">Glisse un perso sur une place libre, ou clique dessus puis sur la place.</p>
+  <div class="tokens" id="tokens"></div>
+  <p class="note" id="lEmpty">La liste des participants arrive bientôt.</p>
+  <button class="sec" id="bAdd">+ Ajouter quelqu'un</button>
+</section>
+<main class="band lot">
+  <div class="zone start" id="zStart" hidden><div class="flag"></div><h2 class="zt">Ligne de départ <span>· complets, prêts à partir</span></h2><div class="grid" id="gridStart"></div></div>
+  <div class="zone" id="zPad"><h2 class="zt">Paddock <span>· il reste des places</span></h2><div class="grid" id="grid"></div></div><div class="empty" id="empty" hidden><h2>Le parking est vide</h2><p>Premier conducteur ? Clique sur « J'ai une voiture » pour garer la tienne ici.</p></div></main>
+</div>
+
+
+<dialog id="dCar"><form id="fCar">
+  <h2 id="cTitle">Mon véhicule</h2>
+  <label>Conducteur<input name="driver" required maxlength="30" readonly></label>
+  <label>Nom du véhicule<input name="name" required maxlength="40" placeholder="La Twingo de l'enfer"></label>
+  <fieldset class="veh"><legend>Véhicule</legend>
+    <label class="vc"><input type="radio" name="type" value="car" checked><b>Voiture</b><span>5 places · 4 passagers</span></label>
+    <label class="vc"><input type="radio" name="type" value="truck"><b>Monster truck</b><span>7 places · 6 passagers</span></label>
+  </fieldset>
+  <label>Lieu de départ<input name="from" maxlength="40" placeholder="Gare de Lyon"></label>
+  <label>Jour et heure de départ<input name="time" maxlength="30" placeholder="Vendredi 17h"></label>
+  <div class="pal" id="pal"></div>
+  <div class="row"><button type="button" class="sec" data-close>Annuler</button><button class="pri" id="cOk">Garer le véhicule</button></div>
+</form></dialog>
+
+<dialog id="dName"><form id="fName">
+  <h2 id="nTitle">Ton prénom</h2>
+  <label>Prénom (et initiale si besoin)<input name="n" required maxlength="30"></label>
+  <div class="row"><button type="button" class="sec" data-close>Annuler</button><button class="pri">OK</button></div>
+</form></dialog>
+
+<dialog id="dAsk"><form id="fAsk">
+  <h2 id="aTitle"></h2><p id="aText" class="note"></p>
+  <div class="row"><button type="button" class="sec" data-close>Non</button><button class="pri">Oui</button></div>
+</form></dialog>
+
+<dialog id="dWho"><div class="who">
+  <h2>Qui es-tu ?</h2>
+  <input id="qWho" placeholder="Cherche ton prénom" aria-label="Chercher un prénom" autocomplete="off">
+  <div class="tokens pick" id="pick"></div>
+  <div class="row"><button type="button" class="sec" id="bNotIn">Je ne suis pas dans la liste</button><button type="button" class="sec" data-close>Fermer</button></div>
+</div></dialog>
+
+<div id="msg" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+const COLORS=['#ff6b4a','#4fb3ff','#5ed39a','#c58bff','#ffb84a','#ff7fc0'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let db=null,cars=[],seats={},people=[],myName='',where={},ppl=[],whoRes=null;
+// Supabase: public anon key, the tables' RLS lets anyone with the link read and write (by design)
+const SB_URL='https://rifgwhlmbrcgpyozwqhj.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJpZmd3aGxtYnJjZ3B5b3p3cWhqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2NjQxOTIsImV4cCI6MjExMjI0MDE5Mn0.wOmgZgKseCa_km0n5AXYc5bKE7MBWKs-1MFnCqg8088';
+const T={people:'covoit_people',cars:'covoit_cars',seats:'covoit_seats'};
+const q=async p=>{const {data,error}=await p;if(error)throw error;return data};
+const wrap=r=>({id:r.id,data:()=>({...r,from:r.dep_from??'',time:r.dep_time??''})});
+const loadCars=async()=>{cars=(await q(db.from(T.cars).select('*').order('created'))).map(wrap);render()};
+const loadSeats=async()=>{const m={};for(const r of await q(db.from(T.seats).select('id,name')))m[r.id]=r.name;seats=m;render()};
+const loadPeople=async()=>{people=(await q(db.from(T.people).select('id,name'))).map(wrap);render()};
+const refresh=()=>Promise.all([loadCars(),loadSeats(),loadPeople()]).catch(e=>fail(e));
+const key=s=>String(s||'').trim().toLowerCase();
+const hash=s=>{let h=7;for(const ch of key(s))h=(h*31+ch.charCodeAt(0))>>>0;return h};
+const S='M8 66 Q9 50 32 49 Q55 50 56 66 Z',F='#f29bc1';
+const sh=(c,x='')=>`<path fill="${c}" d="${S}"/>`+x;
+// Original pink cat mascot; each person gets one costume (b: body, m: on the face under the eyes, t: on top, e: show ears)
+const COST=[
+ {b:sh('#aab1bc','<ellipse cx="14" cy="56" rx="8" ry="6" fill="#c4cad3" stroke="#7d838c"/><ellipse cx="50" cy="56" rx="8" ry="6" fill="#c4cad3" stroke="#7d838c"/><path d="M32 50 V64" stroke="#7d838c" stroke-width="1.5"/>'),t:'<path d="M17 25 Q17 9 32 9 Q47 9 47 25 Z" fill="#c4cad3" stroke="#7d838c"/><rect x="30.5" y="20" width="3" height="9" rx="1" fill="#9aa1ab"/><path d="M32 9 Q29 0 39 -1 Q36 4 34.5 9 Z" fill="#d23b3b"/>'},
+ {b:sh('#fbfbf7',`<path d="M26 49 L32 58 L38 49 Z" fill="${F}"/><path d="M12 56 L52 62 L52 66 L12 60 Z" fill="#c8243a"/>`),t:'<rect x="22" y="5" width="20" height="10" rx="2" fill="#1c1c1f"/><rect x="22" y="12" width="20" height="2.5" fill="#c8243a"/><ellipse cx="32" cy="15.5" rx="20" ry="3.5" fill="#1c1c1f"/><path d="M27 35.6 Q29.5 34 32 35.3 Q34.5 34 37 35.6" stroke="#2a1a18" stroke-width="1.3" fill="none" stroke-linecap="round"/><path d="M38 38 L46 44" stroke="#3c8a3a" stroke-width="1.4"/><circle cx="38" cy="38" r="3.2" fill="#d4213d"/><circle cx="38" cy="38" r="1.4" fill="#9e1027"/>'},
+ {b:`<path fill="#fff" d="${S}"/><g clip-path="url(#shc)"><path d="M0 53 H64 M0 58 H64 M0 63 H64" stroke="#d23b3b" stroke-width="2.5"/></g>`,t:'<path d="M13 19 Q32 1 51 19 Q32 13 13 19 Z" fill="#1c1c1f"/><circle cx="32" cy="12" r="2.3" fill="#fff"/><path d="M19 22 L46 30" stroke="#1c1c1f" stroke-width="1.4"/><ellipse cx="37.5" cy="28.5" rx="4.8" ry="4.8" fill="#1c1c1f"/>'},
+ {e:1,b:sh('#eef2f6','<rect x="25" y="54" width="14" height="8" rx="2" fill="#7b8794"/><circle cx="29" cy="58" r="1.5" fill="#e04848"/><circle cx="35" cy="58" r="1.5" fill="#4fb35a"/>'),t:'<circle cx="32" cy="29" r="20" fill="rgba(170,215,255,.22)" stroke="#e8eef4" stroke-width="3"/><path d="M19 20 Q24 13 31 12" stroke="rgba(255,255,255,.75)" stroke-width="2.2" fill="none" stroke-linecap="round"/>'},
+ {b:sh('#fbfbf7','<circle cx="27" cy="55" r="1.3" fill="#999"/><circle cx="27" cy="60" r="1.3" fill="#999"/><circle cx="37" cy="55" r="1.3" fill="#999"/><circle cx="37" cy="60" r="1.3" fill="#999"/><path d="M26 49 L32 55 L38 49 Z" fill="#d23b3b"/>'),t:'<g fill="#fff" stroke="#d8d8d8"><circle cx="24" cy="10" r="6.5"/><circle cx="40" cy="10" r="6.5"/><circle cx="32" cy="7" r="7.5"/><rect x="21" y="10" width="22" height="9" rx="2"/></g>'},
+ {b:sh('#3d6fa8','<path d="M24 49 L32 58 L40 49 Z" fill="#d23b3b"/>'),t:'<path d="M23 17 Q22 5 28 6 Q32 8 36 6 Q42 5 41 17 Z" fill="#8b5a2b"/><rect x="23" y="13.5" width="18" height="2.5" fill="#4a2e14"/><path d="M11 16 Q32 24 53 16 Q32 20 11 16 Z" fill="#7a4d22"/>'},
+ {e:1,b:sh('#b3243a','<path d="M10 58 Q32 48 54 58 L54 62 Q32 52 10 62 Z" fill="#fff"/><circle cx="20" cy="57" r="1" fill="#222"/><circle cx="32" cy="53" r="1" fill="#222"/><circle cx="44" cy="57" r="1" fill="#222"/>'),t:'<path d="M21 17 L21 7 L26.5 12 L32 4 L37.5 12 L43 7 L43 17 Z" fill="#f2c230" stroke="#b88a12"/><circle cx="32" cy="13" r="1.8" fill="#d23b3b"/>'},
+ {b:sh('#6b3fa0','<circle cx="22" cy="58" r="1.2" fill="#f2d14b"/><circle cx="42" cy="60" r="1.2" fill="#f2d14b"/>'),t:'<path d="M19 18 L33 -8 L45 18 Z" fill="#3b4cc0"/><ellipse cx="32" cy="18" rx="18" ry="3.2" fill="#2f3da0"/><circle cx="30" cy="8" r="1.4" fill="#f2d14b"/><circle cx="36" cy="13" r="1.1" fill="#f2d14b"/>'},
+ {b:sh('#c8a978','<path d="M32 49 L24 64 M32 49 L40 64" stroke="#9c7f52" stroke-width="1.6"/>'),t:'<path d="M22 16 Q22 6 32 7 Q42 6 42 16 Z" fill="#6b5a4a"/><rect x="22" y="12.5" width="20" height="2.5" fill="#3a3028"/><ellipse cx="32" cy="16" rx="17" ry="3.3" fill="#5c4c3e"/>'},
+ {e:1,b:sh('#1f1f23','<path d="M32 50 V64" stroke="#888" stroke-width="1.2"/><path d="M43 52 L40 57 H43 L41 62" stroke="#f2c230" stroke-width="1.4" fill="none"/>'),t:'<rect x="21" y="24.5" width="10" height="7" rx="3" fill="#111"/><rect x="33" y="24.5" width="10" height="7" rx="3" fill="#111"/><path d="M31 27 H33" stroke="#111" stroke-width="1.5"/><path d="M23 26.5 H26" stroke="rgba(255,255,255,.5)" stroke-width="1"/>'},
+ {e:1,b:'<path fill="#d23b3b" d="M4 66 Q6 46 32 46 Q58 46 60 66 Z"/>'+sh('#2f5fd0','<circle cx="32" cy="58" r="4.5" fill="#f2c230"/><path d="M30 56 H34 L30 60 H34" stroke="#d23b3b" stroke-width="1.2" fill="none"/>'),m:'<path d="M18 27 Q20 22 32 23.5 Q44 22 46 27 Q44 33 32 31.5 Q20 33 18 27 Z" fill="#d23b3b"/>'},
+ {e:1,b:sh('#24345e','<path d="M20 50 L32 60 L44 50 L40 49 L32 56 L24 49 Z" fill="#fff"/><path d="M29 58 L32 62 L35 58 Z" fill="#d23b3b"/>'),t:'<ellipse cx="32" cy="15" rx="12" ry="4.5" fill="#fff" stroke="#d8d8d8"/><rect x="21.5" y="15" width="21" height="3.5" rx="1.5" fill="#24345e"/>'}
+];
+const EARS=`<path d="M18.5 24 L16 7 L29 17 Z" fill="${F}"/><path d="M20 20 L18.5 11 L25.5 16.5 Z" fill="#f8c6dc"/><path d="M45.5 24 L48 7 L35 17 Z" fill="${F}"/><path d="M44 20 L45.5 11 L38.5 16.5 Z" fill="#f8c6dc"/>`;
+const FACE='<ellipse cx="26.5" cy="28" rx="4" ry="4.6" fill="#fff"/><ellipse cx="37.5" cy="28" rx="4" ry="4.6" fill="#fff"/><circle cx="27.6" cy="29" r="2" fill="#1d1d22"/><circle cx="38.6" cy="29" r="2" fill="#1d1d22"/><path d="M30.3 33.2 H33.7 L32 35.3 Z" fill="#d14d84"/><path d="M29 37.2 Q30.5 38.8 32 37.2 Q33.5 38.8 35 37.2" stroke="#8c2f57" stroke-width="1.1" fill="none" stroke-linecap="round"/><path d="M24.5 35.5 L15 33.5 M24.5 37.5 L15.5 38.5 M39.5 35.5 L49 33.5 M39.5 37.5 L48.5 38.5" stroke="rgba(60,20,40,.35)" stroke-width=".8"/>';
+const avatar=n=>{const h=hash(n),c=COST[h%COST.length];
+  return `<span class="av" style="background:hsl(${(h>>4)%360} 65% 87%)"><svg viewBox="0 0 64 64" aria-hidden="true">${c.b}<rect x="28" y="40" width="8" height="10" rx="3" fill="${F}"/>${c.e?EARS:''}<ellipse cx="32" cy="30" rx="15.5" ry="13.5" fill="${F}"/><ellipse cx="32" cy="36.5" rx="7.5" ry="5" fill="#fbd8e7"/>${c.m||''}${FACE}${c.t||''}</svg></span>`};
+const tok=(n,tag)=>{const w=where[key(n)];return `<${tag} class="tok${w?' in':''}${n&&key(n)===key(myName)?' me':''}${sel&&key(n)===key(sel)?' sel':''}" ${tag==='button'?'data-who':'data-n'}="${esc(n)}">${avatar(n)}<span class="tn">${esc(n)}</span>${w?`<span class="ts">${w.drv?'Conduit ':'Dans '}${esc(w.car)}</span>`:''}</${tag}>`};
+const seen=new Set(),zone=new Map();
+const FRONT='<svg viewBox="0 0 220 150" aria-hidden="true"><rect class="tire" x="8" y="52" width="16" height="50" rx="6"/><rect class="tire" x="196" y="52" width="16" height="50" rx="6"/><path class="bd" d="M22 151 L20 62 C20 24 48 6 110 4 C172 6 200 24 200 62 L198 151 Z"/><path class="sh" d="M22 151 L20 62 C20 24 48 6 110 4 C172 6 200 24 200 62 L198 151 Z"/><path class="ol" d="M22 151 L20 62 C20 24 48 6 110 4 C172 6 200 24 200 62 L198 151"/><path class="ln" d="M62 30 Q110 18 158 30 M72 100 Q66 62 76 28 M148 100 Q154 62 144 28"/><path class="lt" d="M30 42 Q36 20 62 14 L64 24 Q44 28 36 46 Z"/><path class="lt" d="M190 42 Q184 20 158 14 L156 24 Q176 28 184 46 Z"/><path class="gl" d="M42 151 L50 112 Q110 96 170 112 L178 151 Z"/><path class="mr" d="M22 120 L8 118 Q3 127 8 136 L22 136 Z"/><path class="mr" d="M198 120 L212 118 Q217 127 212 136 L198 136 Z"/></svg>';
+const REAR='<svg viewBox="0 0 220 120" aria-hidden="true"><rect class="tire" x="8" y="14" width="16" height="50" rx="6"/><rect class="tire" x="196" y="14" width="16" height="50" rx="6"/><path class="bd" d="M22 -1 L198 -1 L200 76 C200 104 174 114 110 116 C46 114 20 104 20 76 Z"/><path class="sh" d="M22 -1 L198 -1 L200 76 C200 104 174 114 110 116 C46 114 20 104 20 76 Z"/><path class="ol" d="M22 -1 L20 76 C20 104 46 114 110 116 C174 114 200 104 200 76 L198 -1"/><path class="gl" d="M44 -1 L176 -1 L168 34 Q110 46 52 34 Z"/><path class="ln" d="M52 72 Q110 82 168 72"/><path class="tl" d="M24 82 Q26 98 48 106 L50 97 Q34 92 32 82 Z"/><path class="tl" d="M196 82 Q194 98 172 106 L170 97 Q186 92 188 82 Z"/></svg>';
+const VEH={car:4,truck:6};
+const TFRONT='<svg viewBox="0 0 260 160" aria-hidden="true"><rect class="tt" x="0" y="44" width="36" height="86" rx="10"/><rect class="tt" x="224" y="44" width="36" height="86" rx="10"/><path class="bd" d="M36 161 L34 46 Q34 22 62 20 L198 20 Q226 22 226 46 L224 161 Z"/><path class="sh" d="M36 161 L34 46 Q34 22 62 20 L198 20 Q226 22 226 46 L224 161 Z"/><path class="ol" d="M36 161 L34 46 Q34 22 62 20 L198 20 Q226 22 226 46 L224 161"/><rect x="86" y="21" width="10" height="140" fill="rgba(255,255,255,.5)"/><rect x="164" y="21" width="10" height="140" fill="rgba(255,255,255,.5)"/><rect x="44" y="4" width="172" height="16" rx="5" fill="#2a2b30"/><path d="M70 4 V20 M100 4 V20 M160 4 V20 M190 4 V20" stroke="#55575e" stroke-width="3"/><rect class="lt" x="42" y="24" width="30" height="12" rx="4"/><rect class="lt" x="188" y="24" width="30" height="12" rx="4"/><rect x="104" y="46" width="52" height="40" rx="6" fill="rgba(0,0,0,.3)"/><path d="M110 56 H150 M110 66 H150 M110 76 H150" stroke="rgba(255,255,255,.25)" stroke-width="2"/><rect x="66" y="110" width="128" height="10" rx="4" fill="#1b1c20"/><circle cx="82" cy="115" r="3.5" fill="#fff6c4"/><circle cx="106" cy="115" r="3.5" fill="#fff6c4"/><circle cx="130" cy="115" r="3.5" fill="#fff6c4"/><circle cx="154" cy="115" r="3.5" fill="#fff6c4"/><circle cx="178" cy="115" r="3.5" fill="#fff6c4"/><path class="gl" d="M52 161 L58 126 L202 126 L208 161 Z"/><rect class="mr" x="14" y="134" width="22" height="16" rx="3"/><rect class="mr" x="224" y="134" width="22" height="16" rx="3"/></svg>';
+const TREAR='<svg viewBox="0 0 260 130" aria-hidden="true"><rect class="tt" x="0" y="4" width="36" height="86" rx="10"/><rect class="tt" x="224" y="4" width="36" height="86" rx="10"/><path class="bd" d="M36 -1 L224 -1 L226 100 Q226 116 208 118 L52 118 Q34 116 34 100 Z"/><path class="sh" d="M36 -1 L224 -1 L226 100 Q226 116 208 118 L52 118 Q34 116 34 100 Z"/><path class="ol" d="M36 -1 L34 100 Q34 116 52 118 L208 118 Q226 116 226 100 L224 -1"/><path class="gl" d="M54 -1 L206 -1 L200 30 L60 30 Z"/><rect x="86" y="30" width="10" height="88" fill="rgba(255,255,255,.5)"/><rect x="164" y="30" width="10" height="88" fill="rgba(255,255,255,.5)"/><path class="ln" d="M50 62 H210"/><rect class="tl" x="40" y="94" width="26" height="12" rx="3"/><rect class="tl" x="194" y="94" width="26" height="12" rx="3"/><rect x="44" y="112" width="172" height="14" rx="5" fill="#2a2b30"/></svg>';
+try{myName=localStorage.getItem('wei-name')||''}catch{}
+const toast=t=>{$('msg').textContent=t;$('msg').classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>$('msg').classList.remove('on'),3200)};
+const fail=e=>{console.error(e);toast(e?.code==='23514'?'Texte refusé : trop long ou vide.':'Oups, réessaie dans un instant.')};
+const same=(a,b)=>a&&b&&a.trim().toLowerCase()===b.trim().toLowerCase();
+
+$('pal').innerHTML=COLORS.map((c,i)=>`<input type="radio" name="color" value="${c}" aria-label="Couleur ${i+1}" style="--v:${c}" ${i?'':'checked'}>`).join('');
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+
+// Small in-page dialogs (alert/prompt are blocked in the frame)
+const askName=(title,v=myName)=>new Promise(res=>{$('nTitle').textContent=title;$('fName').n.value=v;const d=$('dName');d.onclose=()=>res(d.returnValue==='ok'?$('fName').n.value.trim():null);d.returnValue='';d.showModal()});
+$('fName').onsubmit=e=>{e.preventDefault();const d=$('dName');d.returnValue='ok';d.close()};
+const ask=(t,x)=>new Promise(res=>{$('aTitle').textContent=t;$('aText').textContent=x;const d=$('dAsk');d.onclose=()=>res(d.returnValue==='ok');d.returnValue='';d.showModal()});
+$('fAsk').onsubmit=e=>{e.preventDefault();const d=$('dAsk');d.returnValue='ok';d.close()};
+const remember=n=>{myName=n;try{localStorage.setItem('wei-name',n)}catch{}};
+
+const renderPick=()=>{const q=key($('qWho').value);$('pick').innerHTML=ppl.filter(n=>key(n).includes(q)).map(n=>tok(n,'button')).join('')||'<p class="note">Personne avec ce nom pour l\'instant.</p>'};
+const pickWho=()=>new Promise(res=>{whoRes=res;$('qWho').value='';renderPick();const d=$('dWho');d.onclose=()=>{const r=whoRes;whoRes=null;r&&r(null)};d.showModal()});
+// Your lobby identity; asks "Qui es-tu ?" when unknown
+const me=async()=>myName&&ppl.some(n=>same(n,myName))?myName:await pickWho();
+const addPerson=async()=>{const n=await askName('Ajouter au lobby','');if(!n)return null;if(!ppl.some(p=>same(p,n)))try{await q(db.from(T.people).insert({name:n}))}catch(e){if(e?.code!=='23505'){fail(e);return null}}refresh();return n};
+function render(){
+  let taken=0,free=0;
+  const pad=[],go=[];
+  for(const c of cars){
+    const f0=free,d=c.data(),v=d.type==='truck'?'truck':'car',n=d.type?VEH[v]:Math.max(1,Math.min(8,+d.seats||1));
+    let html=`<div class="seat drv"><small>Conducteur</small>${avatar(d.driver)}<span>${esc(d.driver)}</span></div>`;
+    for(let i=1;i<=n;i++){
+      const who=seats[c.id+'_'+i];
+      if(who){taken++;html+=`<button class="seat${same(who,myName)?' me':''}" data-car="${esc(c.id)}" data-i="${i}" aria-label="Siège de ${esc(who)}">${avatar(who)}<span>${esc(who)}</span></button>`}
+      else{free++;html+=`<button class="seat free" data-car="${esc(c.id)}" data-i="${i}">Place libre</button>`}
+    }
+    taken++;// driver
+    const meta=(d.time?`<b>${esc(d.time)}</b>`:'')+(d.time&&d.from?' · ':'')+esc(d.from||'');
+    const full=free===f0,fresh=!seen.has(c.id)||zone.get(c.id)!==full;seen.add(c.id);zone.set(c.id,full);
+    (full?go:pad).push(`<article class="slot"><div class="chassis${v==='truck'?' truck':''}${fresh?' in':''}" style="--c:${COLORS.includes(d.color)?d.color:COLORS[0]}">${v==='truck'?TFRONT:FRONT}<div class="cabin"><div class="seats">${html}</div></div>${v==='truck'?TREAR:REAR}</div><div class="hd"><div class="nm">${esc(d.name)}</div><div class="meta">${meta||'Départ à préciser'}</div><div class="hdb"><button class="ed" data-edit="${esc(c.id)}">Modifier</button><button class="del" data-del="${esc(c.id)}" aria-label="Retirer le véhicule">×</button></div></div></article>`);
+  }
+  $('grid').innerHTML=pad.join('');$('gridStart').innerHTML=go.join('');
+  $('zStart').hidden=!go.length;$('zPad').hidden=!pad.length;
+  $('empty').hidden=cars.length>0;
+  where={};
+  for(const c of cars)where[key(c.data().driver)]={car:c.data().name,drv:1};
+  for(const [k,v] of Object.entries(seats)){const c=cars.find(c=>k.startsWith(c.id+'_'));if(c&&!where[key(v)])where[key(v)]={car:c.data().name}}
+  ppl=[...new Set(people.map(p=>p.data().name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
+  const out=ppl.filter(n=>!where[key(n)]);
+  $('tokens').innerHTML=[...out,...ppl.filter(n=>where[key(n)])].map(n=>tok(n,'div')).join('');
+  $('lCount').textContent=ppl.length?`${out.length} sans voiture sur ${ppl.length}`:'';
+  $('lEmpty').hidden=ppl.length>0;
+  const meOk=ppl.some(n=>same(n,myName));
+  if(sel&&!ppl.some(n=>same(n,sel)))sel=null;
+  document.body.classList.toggle('picking',!!sel);
+  $('bWho').textContent=meOk?`Tu es ${myName} · changer`:"Tu n'as sélectionné personne";
+  $('me').textContent=sel?`${sel} est sélectionné·e : clique sur une place libre pour l'installer (reclique sur son perso pour annuler).`
+    :meOk?'Clique sur un siège libre (ou glisse ton perso dessus) pour monter, et sur ton siège pour descendre.'
+    :'Choisis qui tu es, ou clique sur un perso du lobby puis sur une place libre.';
+  $('sIn').textContent=taken;$('sFree').textContent=free;$('sWait').textContent=out.length;
+  renderPick();
+}
+
+async function takeSeat(car,i,who){
+  const name=who||await me();if(!name)return;
+  const dc=cars.find(c=>same(c.data().driver,name));if(dc)return toast(`${name} conduit déjà « ${dc.data().name} ».`);
+  const id=car+'_'+i,old=Object.keys(seats).find(k=>same(seats[k],name));
+  // seat id is the primary key: if someone grabbed it first, the write fails with 23505
+  try{
+    if(old)await q(db.from(T.seats).update({id,car,i:+i,name}).eq('id',old));
+    else await q(db.from(T.seats).insert({id,car,i:+i,name}));
+    toast(name+' monte à bord !');
+  }catch(e){e?.code==='23505'?toast('Trop tard, cette place vient d\'être prise.'):fail(e)}
+  refresh();
+}
+async function leaveSeat(car,i){
+  const who=seats[car+'_'+i];
+  if(!await ask('Libérer ce siège ?',`${who} ne sera plus dans cette voiture.`))return;
+  try{await q(db.from(T.seats).delete().eq('id',car+'_'+i))}catch(e){fail(e)}
+  refresh();
+}
+async function delCar(id){
+  const c=cars.find(c=>c.id===id);if(!c)return;
+  if(!await ask('Retirer cette voiture ?',`« ${c.data().name} » et tous ses passagers seront retirés du parking.`))return;
+  try{await q(db.from(T.cars).delete().eq('id',id))}catch(e){fail(e)}// seats go with it (on delete cascade)
+  refresh();
+}
+
+document.querySelector('main').onclick=e=>{
+  if(!db)return toast('Connexion en cours…');
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.del)return delCar(b.dataset.del);
+  if(b.dataset.edit)return openCar(cars.find(c=>c.id===b.dataset.edit));
+  if(b.dataset.car){const k=b.dataset.car+'_'+b.dataset.i;
+    if(sel){if(seats[k])return toast('Cette place est déjà prise.');const n=sel;sel=null;render();return takeSeat(b.dataset.car,b.dataset.i,n)}
+    seats[k]?leaveSeat(b.dataset.car,b.dataset.i):takeSeat(b.dataset.car,b.dataset.i)}
+};
+$('bDrive').onclick=async()=>{
+  if(!db)return toast('Connexion en cours…');
+  const n=await me();if(!n)return;
+  if(cars.some(c=>same(c.data().driver,n)))return toast('Tu as déjà une voiture garée.');
+  $('fCar').reset();$('fCar').driver.value=n;openCar();
+};
+// Same dialog creates a vehicle or edits one; a smaller type packs passengers into the remaining seats
+const openCar=car=>{const f=$('fCar');f.dataset.edit=car?car.id:'';$('cTitle').textContent=car?'Modifier le véhicule':'Mon véhicule';$('cOk').textContent=car?'Enregistrer':'Garer le véhicule';
+  if(car){const d=car.data();f.querySelector(`[name=type][value="${d.type==='truck'?'truck':'car'}"]`).checked=true;f.driver.value=d.driver||'';f.name.value=d.name||'';f.from.value=d.from||'';f.time.value=d.time||'';if(COLORS.includes(d.color))f.querySelector(`[name=color][value="${d.color}"]`).checked=true}
+  $('dCar').showModal()};
+$('fCar').onsubmit=async e=>{
+  e.preventDefault();const f=e.target,id=f.dataset.edit;$('dCar').close();
+  const info={name:f.name.value.trim(),dep_from:f.from.value.trim(),dep_time:f.time.value.trim(),color:f.color.value};
+  try{
+    if(id){
+      const type=f.type.value==='truck'?'truck':'car',n=VEH[type],mine=Object.entries(seats).filter(([k])=>k.startsWith(id+'_'));
+      if(mine.length>n)return toast(`${mine.length} passagers à bord : il faut en faire descendre ${mine.length-n} avant.`);
+      const used=new Set(mine.map(([k])=>+k.slice(id.length+1)));
+      for(const [k,v] of mine){const i=+k.slice(id.length+1);if(i<=n)continue;let j=1;while(used.has(j))j++;used.add(j);
+        await q(db.from(T.seats).update({id:`${id}_${j}`,i:j}).eq('id',k))}
+      await q(db.from(T.cars).update({...info,type,seats:n}).eq('id',id));toast('Véhicule mis à jour.');
+    }
+    else{
+      const driver=f.driver.value.trim(),type=f.type.value==='truck'?'truck':'car';remember(driver);
+      await q(db.from(T.cars).insert({...info,driver,type,seats:VEH[type]}));
+      for(const [k,v] of Object.entries(seats))if(same(v,driver))await q(db.from(T.seats).delete().eq('id',k));
+      toast('Véhicule garé !');
+    }
+    f.reset();
+  }catch(err){fail(err)}
+  refresh();
+};
+$('bWho').onclick=()=>pickWho().then(n=>n&&toast('Salut '+n+' !'));
+$('qWho').oninput=renderPick;
+$('pick').onclick=e=>{const b=e.target.closest('[data-who]');if(!b)return;const n=b.dataset.who,r=whoRes;whoRes=null;remember(n);$('dWho').close();render();r&&r(n)};
+$('bNotIn').onclick=async()=>{const r=whoRes;whoRes=null;$('dWho').close();const n=db?await addPerson():null;if(n)remember(n);render();r&&r(n)};
+$('bAdd').onclick=async()=>{if(!db)return toast('Connexion en cours…');const n=await addPerson();if(n)toast(n+' a rejoint le lobby.')};
+
+// Drag a lobby avatar onto a seat (pointer events: mouse and touch)
+let drag=null,sel=null;
+const hover=()=>{const d=drag;if(!d.g){if(Math.hypot(d.x-d.sx,d.y-d.sy)<6)return;d.g=d.av.cloneNode(true);d.g.classList.add('ghost');document.body.append(d.g)}
+  const el=document.elementFromPoint(d.x,d.y)?.closest('.seat:not(.drv)')||null;d.g.style.transform=`translate(${d.x-32}px,${d.y-32}px)`;if(el!==d.over){d.over?.classList.remove('hot');el?.classList.add('hot');d.over=el}};
+const loop=()=>{if(!drag)return;const dy=drag.y>innerHeight-70?14:drag.y<70?-14:0;if(dy&&drag.g){scrollBy(0,dy);hover()}requestAnimationFrame(loop)};
+$('tokens').addEventListener('pointerdown',e=>{
+  const av=e.target.closest('.av');if(!av||e.button>0)return;
+  if(!db)return toast('Connexion en cours…');
+  e.preventDefault();
+  drag={n:av.closest('.tok').dataset.n,av,g:null,sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY,over:null};loop();
+});
+addEventListener('pointermove',e=>{if(drag){drag.x=e.clientX;drag.y=e.clientY;hover()}});
+const endDrag=drop=>{const d=drag;if(!d)return;drag=null;d.g?.remove();d.over?.classList.remove('hot');const s=d.over;if(!drop||!s||!d.g)return;s.classList.contains('free')?takeSeat(s.dataset.car,s.dataset.i,d.n):toast('Cette place est déjà prise.')};
+addEventListener('pointerup',()=>endDrag(true));
+addEventListener('pointercancel',()=>endDrag(false));
+$('tokens').addEventListener('click',e=>{const t=e.target.closest('.tok');if(!t)return;sel=sel===t.dataset.n?null:t.dataset.n;render()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&sel){sel=null;render()}});
+
+render();
+if(!window.supabase){$('empty').hidden=false;$('empty').innerHTML='<h2>Connexion impossible</h2><p>Vérifie ta connexion puis recharge la page.</p>'}
+else{
+  db=supabase.createClient(SB_URL,SB_KEY);
+  const slow=setTimeout(()=>toast('Les données mettent du temps à arriver…'),10000);
+  refresh().then(()=>clearTimeout(slow));
+  // live updates: any change in a table reloads that table for everyone
+  db.channel('covoit')
+    .on('postgres_changes',{event:'*',schema:'public',table:T.cars},()=>loadCars().catch(fail))
+    .on('postgres_changes',{event:'*',schema:'public',table:T.seats},()=>loadSeats().catch(fail))
+    .on('postgres_changes',{event:'*',schema:'public',table:T.people},()=>loadPeople().catch(fail))
+    .subscribe();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+}
+}
+</script>
+</body>
+</html>
